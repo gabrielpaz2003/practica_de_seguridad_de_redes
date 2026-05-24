@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCP/IP Attack Lab</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#07090d;color:#d4e8ff;font-family:monospace,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#1c3050}
+.topbar{background:#0c1018;border-bottom:2px solid #244060;height:50px;display:flex;align-items:center;padding:0 1rem;gap:1.2rem;flex-shrink:0}
+.logo{font-size:.82rem;font-weight:bold;color:#ffb300;letter-spacing:4px;white-space:nowrap}
+.logo b{color:#00d4ff;font-weight:bold}
+.divider{width:1px;height:28px;background:#1c3050;flex-shrink:0}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:55px}
+.stat-l{font-size:.52rem;color:#3d5a7a;letter-spacing:2px;text-transform:uppercase}
+.stat-v{font-size:.95rem;font-weight:bold;line-height:1.2}
+.ca{color:#ffb300}.cc{color:#00d4ff}.cr{color:#e03040}
+.rbadge{margin-left:auto;font-size:.62rem;padding:3px 10px;border-radius:2px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.3);color:#ffb300;white-space:nowrap}
+.workspace{flex:1;display:grid;grid-template-columns:250px 1fr 256px;overflow:hidden}
+.lmenu{background:#0c1018;border-right:1px solid #1c3050;overflow-y:auto;padding:.7rem .6rem}
+.mhdr{font-size:.52rem;letter-spacing:3px;color:#3d5a7a;text-transform:uppercase;padding:.3rem .3rem .5rem;border-bottom:1px solid #1c3050;margin-bottom:.5rem}
+.llbl{font-size:.52rem;letter-spacing:2px;color:#3d5a7a;padding:.4rem .3rem;text-transform:uppercase;display:flex;align-items:center;gap:.4rem;margin-top:.3rem}
+.llbl::before,.llbl::after{content:'';flex:1;height:1px;background:#1c3050}
+.ai{display:flex;align-items:center;gap:.5rem;padding:.5rem .6rem;border-radius:3px;border:1px solid transparent;cursor:pointer;margin-bottom:.25rem;position:relative;overflow:hidden}
+.ai::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ac,#00d4ff);opacity:0}
+.ai:hover{background:rgba(255,255,255,.03);border-color:#244060}.ai:hover::before{opacity:.6}
+.ai.sel{background:rgba(0,212,255,.07);border-color:rgba(0,212,255,.3)}.ai.sel::before{opacity:1}
+.ai.done{opacity:.55}
+.adot{width:7px;height:7px;border-radius:50%;background:var(--ac,#00d4ff);flex-shrink:0}
+.ai.done .adot{background:#2ecc71}
+.an{font-size:.76rem;font-weight:bold;color:#d4e8ff;flex:1;line-height:1.2}
+.ap{font-size:.6rem;color:#ffb300}
+.ai.done .ap{color:#2ecc71}
+.center{display:flex;flex-direction:column;overflow:hidden}
+.cvwrap{height:200px;flex-shrink:0;background:#080f18;border-bottom:1px solid #1c3050;padding:.5rem .8rem .3rem}
+.cvt{font-size:.52rem;letter-spacing:2px;color:#3d5a7a;text-transform:uppercase;margin-bottom:.2rem}
+#pk{width:100%;height:calc(100% - 20px);display:block}
+.detail{flex:1;overflow-y:auto;padding:1rem}
+.ph{display:flex;align-items:center;justify-content:center;height:100%;color:#3d5a7a;font-size:.8rem;text-align:center;flex-direction:column;gap:.6rem}
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;margin-bottom:.7rem}
+.dlayer{font-size:.56rem;letter-spacing:2px;color:#3d5a7a;text-transform:uppercase;margin-bottom:.3rem}
+.dtitle{font-size:1rem;font-weight:bold;line-height:1.3}
+.dsev{font-size:.6rem;padding:3px 9px;border-radius:2px;white-space:nowrap;flex-shrink:0;margin-top:.2rem}
+.ddesc{font-size:.8rem;line-height:1.75;color:#7a9bbf;border-left:2px solid #1c3050;padding-left:.7rem;margin-bottom:.8rem}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}
+.step{background:#111824;border:1px solid #1c3050;border-radius:3px;padding:.65rem .75rem;position:relative;overflow:hidden}
+.step.act{border-color:#ffb300;background:rgba(255,179,0,.07)}
+.step.act::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:#ffb300}
+.step.ok{border-color:#244060;opacity:.5}
+.sn{font-size:.52rem;letter-spacing:2px;color:#3d5a7a;margin-bottom:.25rem}
+.st{font-size:.77rem;font-weight:bold;color:#d4e8ff;margin-bottom:.2rem}
+.sd{font-size:.71rem;color:#7a9bbf;line-height:1.5}
+.schk{position:absolute;top:.4rem;right:.6rem;color:#2ecc71;font-size:.85rem;display:none}
+.step.ok .schk{display:block}
+.twrap{background:#030d06;border:1px solid rgba(46,204,113,.25);border-radius:4px;overflow:hidden;margin-bottom:.8rem}
+.tbar{background:rgba(46,204,113,.06);border-bottom:1px solid rgba(46,204,113,.15);padding:.28rem .7rem;display:flex;align-items:center;gap:.4rem}
+.tdot{width:7px;height:7px;border-radius:50%}
+.ttl{font-size:.56rem;color:rgba(46,204,113,.4);margin-left:.3rem}
+.tbody{padding:.5rem .8rem;font-size:.71rem;line-height:1.8;color:#2ecc71;height:120px;overflow-y:auto}
+.tbody::-webkit-scrollbar{width:3px}
+.tl{display:block}
+.tl.c{color:#00d4ff}.tl.w{color:#ffb300}.tl.e{color:#e03040}.tl.d{color:rgba(46,204,113,.35)}.tl.ok{color:#2ecc71}
+.tcur{display:inline-block}
+.ctrlbar{padding:.6rem 1rem;background:#0c1018;border-top:1px solid #1c3050;display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+.btn{font-size:.62rem;font-weight:bold;letter-spacing:2px;padding:.5rem 1rem;border-radius:3px;cursor:pointer;border:1px solid;font-family:monospace;text-transform:uppercase;background:transparent}
+.bgo{border-color:#ffb300;color:#ffb300}
+.bgo:hover{background:rgba(255,179,0,.12)}
+.bgo:disabled{opacity:.35;cursor:not-allowed}
+.brst{border-color:rgba(224,48,64,.5);color:#e03040}
+.brst:hover{background:rgba(224,48,64,.1)}
+.bdef{border-color:rgba(0,212,255,.4);color:#00d4ff;margin-left:auto}
+.bdef:hover{background:rgba(0,212,255,.1)}
+.pw{flex:1;background:rgba(255,255,255,.04);border:1px solid #1c3050;border-radius:2px;height:5px;overflow:hidden}
+.pf{height:100%;width:0%;background:#ffb300}
+.rp{background:#0c1018;border-left:1px solid #1c3050;overflow-y:auto;padding:.7rem;display:flex;flex-direction:column;gap:.9rem}
+.rst{font-size:.52rem;letter-spacing:3px;color:#3d5a7a;text-transform:uppercase;padding-bottom:.35rem;border-bottom:1px solid #1c3050;margin-bottom:.5rem}
+.sviz{display:flex;flex-direction:column;gap:2px}
+.sl{display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border-radius:3px;border:1px solid #1c3050;background:#111824}
+.sl.tgt{border-color:#e03040;background:rgba(224,48,64,.1)}
+.sln{font-size:.54rem;color:#3d5a7a;width:12px;text-align:right;flex-shrink:0}
+.slname{font-size:.73rem;font-weight:bold;flex:1}
+.slp{font-size:.54rem;color:#3d5a7a}
+.sldot{width:6px;height:6px;border-radius:50%;background:#1c3050;flex-shrink:0}
+.sl.tgt .sldot{background:#e03040}
+.stbl{width:100%;border-collapse:collapse}
+.stbl td{padding:.3rem .35rem;font-size:.62rem;border-bottom:1px solid #111824;vertical-align:middle}
+.scn{color:#7a9bbf;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scp{color:#ffb300;text-align:right}
+.scp.done{color:#2ecc71}
+.gw{background:rgba(255,255,255,.04);border:1px solid #1c3050;border-radius:2px;height:8px;overflow:hidden;margin-bottom:.25rem}
+.gf{height:100%;border-radius:2px;background:#2ecc71}
+.gm{display:flex;justify-content:space-between;font-size:.6rem;color:#3d5a7a}
+.dl{display:flex;flex-direction:column;gap:.28rem}
+.di{display:flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:bold;padding:.3rem .45rem;border-radius:3px;border:1px solid transparent;color:#3d5a7a}
+.di.on{color:#00d4ff;border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.05)}
+.dled{width:5px;height:5px;border-radius:50%;background:#1c3050;flex-shrink:0}
+.di.on .dled{background:#00d4ff}
+.al{display:flex;flex-direction:column;gap:.28rem}
+.ait{display:flex;align-items:center;gap:.4rem;font-size:.64rem;color:#3d5a7a}
+.ait.on{color:#ffb300}
+.ov{display:none;position:fixed;inset:0;background:rgba(4,6,10,.93);z-index:500;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.qc{background:#111824;border:1px solid #ffb300;border-radius:6px;padding:1.8rem;max-width:520px;width:92%;box-shadow:0 0 40px rgba(255,179,0,.2)}
+.qc.ds{border-color:#00d4ff;box-shadow:0 0 40px rgba(0,212,255,.15)}
+.qeb{font-size:.54rem;letter-spacing:3px;color:#ffb300;margin-bottom:.7rem;text-transform:uppercase}
+.qc.ds .qeb{color:#00d4ff}
+.qtxt{font-size:.92rem;line-height:1.7;margin-bottom:1.1rem;font-weight:bold}
+.qopts{display:flex;flex-direction:column;gap:.45rem;margin-bottom:.8rem}
+.qopt{background:rgba(255,255,255,.03);border:1px solid #1c3050;border-radius:3px;padding:.65rem .9rem;cursor:pointer;font-size:.83rem;text-align:left;color:#7a9bbf;font-family:monospace;width:100%}
+.qopt:hover{border-color:#ffb300;color:#ffb300;background:rgba(255,179,0,.06)}
+.qopt.cor{border-color:#2ecc71;color:#2ecc71;background:rgba(46,204,113,.08)}
+.qopt.wrg{border-color:#e03040;color:#e03040;background:rgba(224,48,64,.08)}
+.qfb{font-size:.78rem;line-height:1.65;color:#7a9bbf;border-left:2px solid #1c3050;padding-left:.7rem;min-height:1.4rem;margin-bottom:.8rem}
+.qfb.ok{border-color:#2ecc71;color:#2ecc71}
+.qfb.bad{border-color:#e03040;color:#e67e22}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#111824;border:1px solid #ffb300;border-radius:5px;padding:.8rem 1.2rem;font-size:.78rem;color:#ffb300;z-index:600;transform:translateY(130%);max-width:260px}
+.toast.show{transform:translateY(0)}
+.tsub{font-size:.54rem;color:#3d5a7a;letter-spacing:2px;text-transform:uppercase;margin-bottom:.25rem}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">SOC<b>LAB</b> // TCP-IP ATTACK SIMULATOR</div>
+  <div class="divider"></div>
+  <div class="stat"><span class="stat-l">Score</span><span class="stat-v ca" id="hS">0</span></div>
+  <div class="stat"><span class="stat-l">Vectores</span><span class="stat-v cc" id="hD">0/9</span></div>
+  <div class="stat"><span class="stat-l">Amenaza</span><span class="stat-v cr" id="hT">BAJO</span></div>
+  <div class="rbadge" id="hR">Analista Junior</div>
+</div>
+
+<div class="workspace">
+  <div class="lmenu">
+    <div class="mhdr">// Vectores de Ataque TCP/IP</div>
+    <div id="MC"></div>
+  </div>
+  <div class="center">
+    <div class="cvwrap">
+      <div class="cvt">// Visualizador de Red en Tiempo Real</div>
+      <canvas id="pk"></canvas>
+    </div>
+    <div class="detail" id="DET">
+      <div class="ph">
+        <div style="font-size:2.5rem;color:#1c3050">&#9654;</div>
+        Selecciona un vector de ataque para iniciar la simulacion
+      </div>
+    </div>
+    <div class="ctrlbar">
+      <button class="btn bgo" id="BG" disabled onclick="launch()">&#9654; EJECUTAR</button>
+      <div class="pw"><div class="pf" id="PF"></div></div>
+      <button class="btn brst" onclick="resetSim()">&#8635; RESET</button>
+      <button class="btn bdef" onclick="openDef()">&#9889; DEFENSAS</button>
+    </div>
+  </div>
+  <div class="rp">
+    <div><div class="rst">// Modelo TCP/IP</div><div class="sviz" id="ST"></div></div>
+    <div><div class="rst">// Marcador</div><table class="stbl" id="TB"></table></div>
+    <div>
+      <div class="rst">// Nivel de Amenaza</div>
+      <div class="gw"><div class="gf" id="GF" style="width:3%"></div></div>
+      <div class="gm"><span id="GL" style="color:#2ecc71">BAJO</span><span id="GP">3%</span></div>
+    </div>
+    <div><div class="rst">// Contramedidas</div><div class="dl" id="DL"></div></div>
+    <div><div class="rst">// Logros</div><div class="al" id="AL"></div></div>
+  </div>
+</div>
+
+<div class="ov" id="QO">
+  <div class="qc">
+    <div class="qeb">// Verificacion de Conocimiento</div>
+    <div class="qtxt" id="QT"></div>
+    <div class="qopts" id="QOP"></div>
+    <div class="qfb" id="QFB"></div>
+    <button class="btn bgo" id="QN" style="display:none" onclick="closeQ()">CONTINUAR &#9654;</button>
+  </div>
+</div>
+
+<div class="ov" id="DO">
+  <div class="qc ds">
+    <div class="qeb">// Contramedidas y Defensas</div>
+    <div id="DB" style="font-size:.84rem;line-height:1.85;color:#7a9bbf"></div>
+    <br>
+    <button class="btn bdef" onclick="closeD()">CERRAR</button>
+  </div>
+</div>
+
+<div class="toast" id="TST">
+  <div class="tsub">Logro Desbloqueado</div>
+  <div id="TTX"></div>
+</div>
+
+<script>
+var ATK = [
+  {
+    id:'arp', layer:2, ln:'Acceso a Red', name:'ARP Spoofing / Poisoning',
+    color:'#e03040', sev:'CRITICO', pts:130,
+    desc:'El atacante envia respuestas ARP falsas para asociar su MAC con la IP del gateway. Todo el trafico de la victima pasa por el atacante antes de llegar al destino real logrando un Man-in-the-Middle completo. Permite interceptar, modificar o inyectar trafico sin que la victima lo note.',
+    steps:[
+      {n:'01',t:'Reconocimiento LAN',d:'Descubrir hosts activos y la MAC e IP del gateway con arp-scan o nmap en el segmento local.'},
+      {n:'02',t:'Envenenar tabla ARP',d:'Enviar ARP replies falsos indicando que la IP del gateway corresponde a la MAC del atacante.'},
+      {n:'03',t:'Activar IP forwarding',d:'Habilitar reenvio de paquetes IP en el atacante para que la victima mantenga conectividad real.'},
+      {n:'04',t:'Interceptar trafico',d:'Usar Wireshark o mitmproxy para leer, modificar o inyectar trafico en tiempo real sin ser detectado.'}
+    ],
+    term:[
+      {c:'c',l:'$ arp-scan --localnet'},
+      {c:'ok',l:'192.168.1.1  00:11:22:aa:bb:cc  [Gateway]'},
+      {c:'ok',l:'192.168.1.45 f4:cf:a2:11:22:33  [Victima]'},
+      {c:'c',l:'$ arpspoof -i eth0 -t 192.168.1.45 192.168.1.1'},
+      {c:'w',l:'[*] Enviando ARP replies falsos cada 2 segundos...'},
+      {c:'e',l:'[!] Tabla ARP de 192.168.1.45 envenenada exitosamente'},
+      {c:'c',l:'$ mitmproxy --mode transparent'},
+      {c:'w',l:'[!] Interceptando sesiones - capturando credenciales HTTP'}
+    ],
+    quiz:{
+      q:'ARP Spoofing funciona porque ARP no tiene autenticacion. Que mecanismo en switches gestionados valida los ARP contra una tabla de confianza IP-MAC?',
+      opts:['Spanning Tree Protocol (STP)','Dynamic ARP Inspection (DAI) con DHCP Snooping','Port Mirroring al IDS','VLAN Trunking Protocol (VTP)'],
+      cor:1,
+      fb:'DAI valida cada ARP reply contra la tabla de DHCP Snooping con mapeo IP-MAC-puerto. Si no coincide, el paquete se descarta. Se debe combinar con IPs estaticas para hosts criticos como servidores y gateways.'
+    },
+    defs:['Dynamic ARP Inspection (DAI)','DHCP Snooping','ARP estatico en hosts criticos','Segmentacion VLAN','Monitoreo con ARPwatch']
+  },
+  {
+    id:'mac', layer:2, ln:'Acceso a Red', name:'MAC Flooding',
+    color:'#e67e22', sev:'ALTO', pts:100,
+    desc:'Inunda la tabla CAM del switch con miles de MACs falsas hasta agotarla. Sin espacio para aprender nuevas entradas el switch opera en modo broadcast fail-open convirtiendo el segmento en un hub donde todo el trafico es visible para cualquier host conectado.',
+    steps:[
+      {n:'01',t:'Generar MACs aleatorias',d:'Usar macof para generar aproximadamente 155000 tramas por segundo con MACs de origen completamente aleatorias.'},
+      {n:'02',t:'Saturar tabla CAM',d:'Inundar el switch hasta llenar su tabla CAM que tipicamente tiene capacidad para 8192 entradas maximas.'},
+      {n:'03',t:'Modo fail-open activo',d:'El switch comienza a enviar tramas a TODOS los puertos al no poder aprender nuevas direcciones MAC.'},
+      {n:'04',t:'Capturar trafico',d:'Capturar con Wireshark en modo promiscuo. El switch ahora se comporta exactamente como un hub de red.'}
+    ],
+    term:[
+      {c:'c',l:'$ macof -i eth0'},
+      {c:'w',l:'[*] Generando tramas con MACs aleatorias...'},
+      {c:'w',l:'[*] Rate: ~155,000 paquetes por segundo'},
+      {c:'e',l:'[!] Tabla CAM del switch saturada (8192 de 8192)'},
+      {c:'e',l:'[!] Switch en modo broadcast - fail-open activo'},
+      {c:'c',l:'$ tcpdump -i eth0 -w captura.pcap'},
+      {c:'ok',l:'[+] Capturando TODO el trafico del segmento'}
+    ],
+    quiz:{
+      q:'Que caracteristica de los switches gestionados mitiga directamente el MAC Flooding limitando las MACs aprendidas por interfaz fisica?',
+      opts:['Aumentar la velocidad de puertos a 10 Gbps','Port Security: limitar el numero de MACs aprendidas por puerto','Usar switches no gestionados unmanaged','Activar Spanning Tree Protocol en toda la red'],
+      cor:1,
+      fb:'Port Security permite definir un maximo de MACs por puerto como max-mac-count 2. Cuando se supera el limite el puerto entra en shutdown o restrict mode. BPDU Guard y 802.1X agregan capas de proteccion adicionales al esquema.'
+    },
+    defs:['Port Security (max-mac-count)','802.1X autenticacion de puerto','Segmentacion por VLANs','Monitoreo continuo de tablas CAM']
+  },
+  {
+    id:'ips', layer:3, ln:'Internet', name:'IP Spoofing',
+    color:'#9b59b6', sev:'ALTO', pts:110,
+    desc:'Forja la direccion IP de origen en paquetes para ocultar la identidad del atacante o suplantar un host de confianza. Es la base de ataques DDoS por amplificacion, bypass de ACLs basadas en IP origen y ataques reflectivos usando protocolos UDP sin estado.',
+    steps:[
+      {n:'01',t:'Construir paquete raw',d:'Usar Scapy o hping3 para construir paquetes IP con cualquier IP de origen arbitraria deseada por el atacante.'},
+      {n:'02',t:'Seleccionar IP a suplantar',d:'Elegir IP de un host de confianza o la IP de la victima para ataques reflectivos y amplificacion DDoS.'},
+      {n:'03',t:'Enviar paquetes forjados',d:'Transmitir paquetes a servidores reflexores como DNS abiertos, NTP con monlist o servidores memcached.'},
+      {n:'04',t:'Amplificacion o bypass',d:'Las respuestas del reflexor se dirigen a la IP victima logrando DDoS o se evitan filtros ACL basados en IP origen.'}
+    ],
+    term:[
+      {c:'c',l:'$ python3 -c "from scapy.all import *; send(IP(src=\'10.0.0.1\',dst=\'8.8.8.8\')/ICMP())"'},
+      {c:'w',l:'[*] Enviando ICMP con IP origen forjada: 10.0.0.1'},
+      {c:'c',l:'$ hping3 --spoof 192.168.1.1 -p 53 -S target.com'},
+      {c:'e',l:'[!] Paquetes SYN enviados suplantando 192.168.1.1'},
+      {c:'w',l:'[*] Respuestas SYN-ACK dirigidas a 192.168.1.1'},
+      {c:'ok',l:'[+] IP Spoofing activo - origen completamente falsificado'}
+    ],
+    quiz:{
+      q:'Que tecnica de filtrado en routers frontera previene el IP Spoofing saliente segun el estandar de mejores practicas BCP38?',
+      opts:['NAT (Network Address Translation) en el perimetro de red','Ingress Filtering: descartar paquetes con IPs de origen fuera del prefijo asignado al cliente','Firewall stateful con inspeccion profunda DPI','Rate limiting ICMP a nivel global en el router de borde'],
+      cor:1,
+      fb:'BCP38 (RFC 2827) especifica que los ISPs deben filtrar trafico entrante con IPs origen fuera del bloque asignado al cliente. Combinado con uRPF (Unicast Reverse Path Forwarding) bloquea paquetes cuya ruta de retorno no coincide con la interfaz de llegada al router.'
+    },
+    defs:['BCP38 / Ingress Filtering (RFC 2827)','uRPF (Unicast Reverse Path Forwarding)','ACLs estrictas en frontera de red','IPsec para autenticar el origen de paquetes']
+  },
+  {
+    id:'icmp', layer:3, ln:'Internet', name:'ICMP Flood / Ping of Death',
+    color:'#27ae60', sev:'MEDIO', pts:90,
+    desc:'El ICMP Flood satura el objetivo con pings a alta velocidad agotando CPU y ancho de banda. El Ping of Death envia paquetes ICMP fragmentados que al reensamblarse superan los 65535 bytes maximos de IPv4 causando buffer overflow en el kernel de sistemas sin parchear.',
+    steps:[
+      {n:'01',t:'Confirmar objetivo',d:'Verificar que el host objetivo responde a ICMP ping y medir el RTT base con ping normal de referencia.'},
+      {n:'02',t:'Flood de pings masivo',d:'Enviar miles de pings por segundo con hping3 usando la opcion flood saturando CPU y ancho de banda.'},
+      {n:'03',t:'Ping of Death',d:'Enviar paquete ICMP fragmentado con tamaño total mayor a 65535 bytes para provocar buffer overflow en el kernel del SO.'},
+      {n:'04',t:'Saturacion del sistema',d:'El objetivo consume 100 por ciento de CPU procesando ICMP o sufre kernel panic al reensamblar el paquete malformado.'}
+    ],
+    term:[
+      {c:'c',l:'$ hping3 --icmp --flood -V 192.168.1.100'},
+      {c:'w',l:'[*] ICMP flood iniciado contra el objetivo...'},
+      {c:'w',l:'[*] 145,231 paquetes enviados en 1 segundo'},
+      {c:'e',l:'[!] CPU del objetivo al 100% - sin respuesta posible'},
+      {c:'c',l:'$ hping3 --icmp -d 65500 -x 192.168.1.100'},
+      {c:'e',l:'[!] Ping of Death: paquete de 65532 bytes enviado'},
+      {c:'e',l:'[!] Kernel panic en sistemas sin parchear (anterior a 1998)'}
+    ],
+    quiz:{
+      q:'Por que el Ping of Death puede causar kernel panic en sistemas vulnerables que no han sido parcheados correctamente?',
+      opts:['Porque el TTL llega a 0 y el router descarta el paquete de forma incorrecta','Al reensamblar los fragmentos se exceden los 65535 bytes del buffer IP causando buffer overflow en memoria del kernel','Porque ICMP no fue disenado para paquetes mayores a 1500 bytes en una sola trama','Porque el flood agota las conexiones TCP disponibles del sistema objetivo victima'],
+      cor:1,
+      fb:'IPv4 limita datagramas a un maximo de 65535 bytes. Si la suma de los offsets de los fragmentos produce un total mayor, el buffer de reensamblado desborda y corrompe memoria del kernel del sistema operativo. Los SO modernos validan el tamaño antes de reensamblar, parcheado desde 1997-1998 en todos los SO principales del mercado.'
+    },
+    defs:['Rate limiting ICMP en el firewall perimetral','Bloquear ICMP externo en el perimetro de red','Actualizacion del Sistema Operativo a version parcheada','BCP38 anti-spoofing para evitar origen falso']
+  },
+  {
+    id:'syn', layer:4, ln:'Transporte', name:'SYN Flood (TCP)',
+    color:'#c0392b', sev:'CRITICO', pts:140,
+    desc:'Explota el three-way handshake de TCP enviando miles de segmentos SYN con IPs de origen falsas sin completar el handshake. El servidor mantiene conexiones half-open hasta agotar su tabla de estados (backlog) denegando el servicio a todos los usuarios legitimos.',
+    steps:[
+      {n:'01',t:'SYNs con IPs falsas',d:'Enviar segmentos TCP SYN con IPs origen forjadas y aleatorias apuntando al puerto objetivo como el 80 o el 443.'},
+      {n:'02',t:'Servidor responde SYN-ACK',d:'El servidor envia SYN-ACK hacia la IP falsa y espera el ACK final que nunca llegara porque la IP no existe o no responde.'},
+      {n:'03',t:'Conexiones half-open',d:'El servidor mantiene cada conexion en estado SYN_RCVD con un timeout de aproximadamente 75 segundos por cada una.'},
+      {n:'04',t:'Agotamiento de recursos',d:'La tabla de TCBs se llena completamente. Las nuevas conexiones legitimas son rechazadas con RST o simplemente ignoradas.'}
+    ],
+    term:[
+      {c:'c',l:'$ hping3 -S --flood -V --rand-source -p 80 192.168.1.100'},
+      {c:'w',l:'[*] SYN flood con IPs aleatorias hacia puerto 80...'},
+      {c:'w',l:'[*] 320,000 paquetes SYN por segundo enviados'},
+      {c:'e',l:'[!] Backlog TCP del servidor lleno (512 de 512 entradas)'},
+      {c:'e',l:'[!] Nuevas conexiones legitimas rechazadas con RST'},
+      {c:'c',l:'$ ss -s  # ejecutar en la maquina victima'},
+      {c:'e',l:'[!] 65,432 conexiones en estado SYN_RECV activas'}
+    ],
+    quiz:{
+      q:'Como funciona SYN Cookies como mitigacion de SYN Flood sin necesidad de almacenar estado en el servidor durante el handshake?',
+      opts:['Incrementa el backlog TCP a 1,000,000 de entradas posibles en memoria','El servidor no almacena estado hasta recibir el ACK: codifica la info del SYN en el numero de secuencia ISN de la respuesta SYN-ACK','Bloquea automaticamente las IPs que envien mas de 100 SYN por segundo al servidor','Redirige todo el trafico SYN a un servidor honeypot dedicado para analisis'],
+      cor:1,
+      fb:'Con SYN Cookies el servidor responde SYN-ACK con un ISN calculado como hash criptografico de la IP, el puerto y el tiempo actual. Solo si recibe un ACK valido que demuestra conocimiento del ISN reconstruye el TCB en memoria. Esto elimina completamente el estado half-open. En Linux se activa con: sysctl net.ipv4.tcp_syncookies=1'
+    },
+    defs:['SYN Cookies (RFC 4987)','Reducir el SYN timeout en el kernel del SO','Firewall stateful con rate-limit de SYN','CDN y Scrubbing Centers anti-DDoS','Incrementar el backlog TCP del sistema operativo']
+  },
+  {
+    id:'hijack', layer:4, ln:'Transporte', name:'TCP Session Hijacking',
+    color:'#e67e22', sev:'CRITICO', pts:150,
+    desc:'Con acceso al trafico via ARP Spoofing el atacante inyecta segmentos TCP con el numero de secuencia correcto para secuestrar una sesion TCP establecida y ejecutar comandos como si fuera el cliente legitimo sin necesidad de conocer la contrasena del servicio objetivo.',
+    steps:[
+      {n:'01',t:'Capturar sesion TCP',d:'Usar ARP Spoofing para interceptar y observar los numeros SEQ y ACK de la sesion TCP objetivo en tiempo real.'},
+      {n:'02',t:'Predecir numero de secuencia',d:'Identificar los valores SEQ y ACK actuales de la sesion TCP para poder inyectar con el numero exactamente correcto.'},
+      {n:'03',t:'Inyectar segmento TCP',d:'Enviar un segmento TCP con SEQ y ACK validos y datos maliciosos antes de que el cliente legitimo pueda responder al servidor.'},
+      {n:'04',t:'Dessincronizacion del cliente',d:'El cliente real queda completamente dessincronizado generando un ACK storm incontrolable. El atacante controla la sesion.'}
+    ],
+    term:[
+      {c:'c',l:'$ ettercap -T -M arp /192.168.1.1// /192.168.1.50//'},
+      {c:'w',l:'[*] ARP MitM activo, monitoreando flujo TCP...'},
+      {c:'ok',l:'[+] Sesion TCP: 192.168.1.50:52341 -> servidor:22'},
+      {c:'ok',l:'[+] SEQ actual: 0x4a3f2c11  ACK actual: 0x1d9e8820'},
+      {c:'c',l:'$ hping3 --spoof 192.168.1.50 -p 22 -M 0x4a3f2c12 -A --data "id"'},
+      {c:'e',l:'[!] Segmento TCP malicioso inyectado en sesion SSH activa'},
+      {c:'e',l:'[!] Respuesta del servidor: uid=0(root) -- SESION SECUESTRADA'}
+    ],
+    quiz:{
+      q:'Por que el TCP Session Hijacking es practicamente inviable en conexiones SSH o HTTPS con TLS moderno configurado correctamente?',
+      opts:['Porque SSH y HTTPS usan UDP en lugar de TCP como protocolo de transporte subyacente','El cifrado y autenticacion de capa de aplicacion TLS y SSH invalida criptograficamente cualquier dato inyectado sin la firma correcta','Porque estos protocolos utilizan numeros de secuencia TCP de mas de 32 bits de longitud','Porque operan en puertos altos que no son enrutables a traves de internet abierto'],
+      cor:1,
+      fb:'TLS y SSH cifran y autentican cada byte del payload usando MAC o HMAC criptografico. Aunque el atacante inyecte un segmento TCP con el numero de secuencia perfectamente correcto, el contenido no pasara la verificacion criptografica y el servidor descartara el registro como invalido. El hijacking efectivo solo funciona en protocolos sin cifrado como Telnet, FTP o HTTP plano.'
+    },
+    defs:['TLS 1.3 en toda comunicacion de red','SSH con autenticacion por clave publica','IPsec en redes corporativas criticas','ISN aleatorios implementados en kernels modernos','Timeouts de sesion cortos y renovacion de tokens']
+  },
+  {
+    id:'udp', layer:4, ln:'Transporte', name:'UDP Flood / Amplificacion DNS',
+    color:'#3498db', sev:'ALTO', pts:120,
+    desc:'Envia grandes volumenes de paquetes UDP a puertos aleatorios del objetivo agotando recursos. En la variante de amplificacion usa servidores DNS o NTP como reflexores: una query pequena con IP forjada genera una respuesta masiva dirigida a la victima real con factor de hasta 556 veces el tamaño original.',
+    steps:[
+      {n:'01',t:'UDP flood directo',d:'Enviar paquetes UDP de gran tamaño a puertos aleatorios. El host responde ICMP port-unreachable agotando CPU y ancho de banda disponible.'},
+      {n:'02',t:'Identificar reflexores DNS/NTP',d:'Encontrar servidores DNS abiertos o NTP con monlist habilitado que funcionen como amplificadores de trafico masivo.'},
+      {n:'03',t:'Forjar IP origen de victima',d:'Enviar queries DNS o NTP con la IP de la victima como origen. Los reflexores envian respuestas masivas directamente a ella.'},
+      {n:'04',t:'Saturar ancho de banda',d:'Con cientos o miles de reflexores se generan cientos de gigabits por segundo hacia la victima con minimos recursos del atacante.'}
+    ],
+    term:[
+      {c:'c',l:'$ hping3 --udp -p ++1 --flood 192.168.1.100'},
+      {c:'w',l:'[*] UDP flood enviado en todos los puertos secuencialmente...'},
+      {c:'c',l:'$ dig ANY isc.org @open-resolver.com +edns=0'},
+      {c:'ok',l:'[+] Query enviada al reflexor: 45 bytes de tamaño'},
+      {c:'ok',l:'[+] Respuesta recibida: 3,823 bytes  [Factor: 85x]'},
+      {c:'c',l:'$ hping3 --udp -p 53 --spoof IP_VICTIMA reflexor.com'},
+      {c:'e',l:'[!] 45 Gbps de trafico dirigidos a victima desde 1,200 reflexores'}
+    ],
+    quiz:{
+      q:'Que hace que los ataques de amplificacion DNS sean especialmente eficientes para el atacante con pocos recursos propios disponibles?',
+      opts:['Que DNS usa TCP y puede mantener sesiones persistentes durante el ataque completo','El factor de amplificacion: una query pequena genera una respuesta enorme multiplicando el dano con minimos recursos propios del atacante','Que DNS opera en el puerto 80 evadiendo facilmente todos los firewalls perimetrales','Que requieren acceso fisico a los servidores DNS para ser ejecutados con exito completo'],
+      cor:1,
+      fb:'El ancho de banda del ataque es igual a tamaño_query multiplicado por factor_amplificacion multiplicado por numero_de_reflexores disponibles. Con consultas DNS tipo ANY el factor llega a 100x y con NTP monlist hasta 556x. La mitigacion incluye Response Rate Limiting en DNS, deshabilitar monlist en NTP, BCP38 anti-spoofing y centros de scrubbing con Anycast.'
+    },
+    defs:['BCP38 y uRPF para anti-spoofing','DNS Response Rate Limiting (RRL)','Deshabilitar DNS recursion abierta al publico','Deshabilitar NTP monlist en todos los servidores','CDN anti-DDoS con Anycast y scrubbing centers']
+  },
+  {
+    id:'dns', layer:5, ln:'Aplicacion', name:'DNS Cache Poisoning',
+    color:'#ffb300', sev:'CRITICO', pts:145,
+    desc:'Inyecta respuestas DNS fraudulentas en la cache de un resolver para redirigir a los usuarios hacia IPs maliciosas controladas por el atacante. Explota la total falta de autenticacion en DNS clasico y la predecibilidad del Transaction ID de solo 16 bits con apenas 65535 posibilidades posibles.',
+    steps:[
+      {n:'01',t:'Identificar resolver objetivo',d:'Encontrar un resolver DNS recursivo sin DNSSEC habilitado que aun no tenga el dominio objetivo en su cache activa.'},
+      {n:'02',t:'Disparar query legitima',d:'Hacer que el resolver consulte el dominio objetivo para abrir la ventana temporal de inyeccion del ataque Kaminsky.'},
+      {n:'03',t:'Race condition Kaminsky',d:'Enviar miles de respuestas DNS falsas con diferentes Transaction IDs simultaneamente aprovechando el ataque de Kaminsky de 2008.'},
+      {n:'04',t:'Envenenar la cache',d:'Si la respuesta falsa llega antes con el TxID correcto el resolver cachea la IP maliciosa por toda la duracion del TTL configurado.'}
+    ],
+    term:[
+      {c:'c',l:'$ dig @resolver.isp.com victima.com  # forzar lookup'},
+      {c:'w',l:'[*] Enviando 65,535 respuestas DNS falsas (Kaminsky Attack)...'},
+      {c:'c',l:'$ python3 dns_poison.py --target resolver.isp.com --fake-ip 10.10.10.10'},
+      {c:'w',l:'[*] Probando TxID desde 0x0000 hasta 0xFFFF con subdominios aleatorios...'},
+      {c:'e',l:'[!] TxID 0x4a2f aceptado correctamente por el resolver objetivo'},
+      {c:'e',l:'[!] victima.com ahora apunta a 10.10.10.10 durante 3600 segundos'},
+      {c:'ok',l:'[+] Todos los usuarios del resolver redirigidos al servidor malicioso'}
+    ],
+    quiz:{
+      q:'Que extension del protocolo DNS fue disenada especificamente para prevenir el DNS Cache Poisoning mediante firmas criptograficas en cada registro?',
+      opts:['DNS over HTTPS (DoH) en solitario como solucion completa al problema','DNSSEC: firma criptografica de registros DNS con la clave privada de la zona autoritativa','EDNS0 (Extension Mechanisms for DNS) como mecanismo principal de defensa','DNS Anycast routing con BGP para distribuir la carga de consultas DNS'],
+      cor:1,
+      fb:'DNSSEC (RFC 4033, 4034 y 4035) agrega firmas digitales RRSIG a cada registro DNS verificables con la clave publica DNSKEY de la zona. Un resolver con validacion DNSSEC rechaza respuestas sin firma valida aunque el Transaction ID sea perfectamente correcto. DNS sobre TLS y DNS sobre HTTPS complementan la seguridad protegiendo la privacidad de las consultas en transito.'
+    },
+    defs:['DNSSEC en zonas autoritativas y resolvers','DNS sobre TLS (DoT) segun RFC 7858','DNS sobre HTTPS (DoH) segun RFC 8484','Source Port Randomization en el resolver','Resolvers con validacion DNSSEC como Unbound o BIND 9.7+']
+  },
+  {
+    id:'ssl', layer:5, ln:'Aplicacion', name:'SSL Stripping / HTTPS MITM',
+    color:'#00d4ff', sev:'CRITICO', pts:160,
+    desc:'El atacante posicionado como MITM degrada conexiones HTTPS a HTTP plano interceptando la redireccion inicial del servidor. El usuario cree estar comunicandose de forma cifrada y segura pero el atacante lee y modifica absolutamente todo el trafico en texto completamente claro sin ningun cifrado activo.',
+    steps:[
+      {n:'01',t:'Posicionarse como MITM',d:'Usar ARP Spoofing o DNS poisoning para interceptar el trafico entre la victima y el servidor web de destino en la red local.'},
+      {n:'02',t:'Detectar redireccion HTTPS',d:'Capturar la redireccion HTTP hacia HTTPS inicial que el servidor envia al navegador de la victima al primer acceso web.'},
+      {n:'03',t:'SSL Strip activo',d:'Interceptar el codigo 301 o 302 y reemplazarlo con contenido HTTP plano. Mantener HTTPS con el servidor real de forma totalmente transparente.'},
+      {n:'04',t:'Leer trafico descifrado',d:'La victima habla HTTP con el atacante mientras el atacante habla HTTPS con el servidor real. Todo el trafico queda en texto claro visible al atacante.'}
+    ],
+    term:[
+      {c:'c',l:'$ arpspoof -i eth0 -t 192.168.1.50 192.168.1.1 &'},
+      {c:'c',l:'$ sslstrip -l 8080 -w captura_sesiones.txt'},
+      {c:'c',l:'$ iptables -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-port 8080'},
+      {c:'w',l:'[*] SSL Strip activo - degradando HTTPS a HTTP plano...'},
+      {c:'e',l:'[!] GET http://banco.com/login  (victima ve HTTP sin candado)'},
+      {c:'e',l:'[!] POST capturado: user=admin&password=Secr3t123! EN TEXTO CLARO'},
+      {c:'ok',l:'[*] HTTPS mantenido con servidor real de forma completamente transparente'}
+    ],
+    quiz:{
+      q:'Que mecanismo de seguridad hace que SSL Stripping sea completamente inefectivo en sitios web correctamente configurados con la cabecera de seguridad HSTS?',
+      opts:['El certificado SSL con validacion extendida EV mostrado visualmente en el navegador','HTTP Strict Transport Security HSTS con HSTS Preloading: el navegador rechaza cualquier conexion HTTP al dominio sin ninguna excepcion posible','Usar puertos no estandar para HTTPS como el 8443 en lugar del puerto 443 convencional','La autenticacion de dos factores 2FA obligatoria para todos los usuarios registrados del sitio web'],
+      cor:1,
+      fb:'HSTS segun RFC 6797 hace que el navegador rechace cualquier conexion no-HTTPS al dominio durante todo el periodo max-age configurado sin excepcion posible. El HSTS Preload List incluido en Chrome, Firefox y Edge garantiza que incluso la primera visita al sitio sea siempre HTTPS, eliminando completamente la ventana de ataque inicial que explota SSL Stripping en el primer acceso del usuario.'
+    },
+    defs:['HSTS con HSTS Preloading y max-age largo','Certificate Pinning en aplicaciones moviles y criticas','DNSSEC mas DoT y DoH combinados','CAA Records en DNS para limitar CAs autorizadas','Monitoreo de Certificate Transparency Logs activo']
+  }
+];
+
+var LAYERS = [
+  {n:5, name:'Aplicacion', proto:'HTTP / DNS / TLS'},
+  {n:4, name:'Transporte', proto:'TCP / UDP'},
+  {n:3, name:'Internet', proto:'IP / ICMP'},
+  {n:2, name:'Acceso a Red', proto:'ARP / MAC / ETH'}
+];
+
+var DEFS_ALL = [
+  'BCP38 / Ingress Filtering','DNSSEC activo','HSTS Preloading',
+  'SYN Cookies','Dynamic ARP Inspection','Port Security',
+  'TLS 1.3 en servicios','Rate Limiting ICMP y UDP','WIDS y IDS activo'
+];
+
+var ACHS = [
+  {id:'a1', ic:'!', lb:'Primera Brecha', fn:function(s){return s.done>=1}},
+  {id:'a2', ic:'L', lb:'Maestro Capa 2', fn:function(s){return s.ld.has(2)}},
+  {id:'a3', ic:'N', lb:'Maestro Capa 3', fn:function(s){return s.ld.has(3)}},
+  {id:'a4', ic:'T', lb:'Maestro Capa 4', fn:function(s){return s.ld.has(4)}},
+  {id:'a5', ic:'S', lb:'Maestro Capa 5', fn:function(s){return s.ld.has(5)}},
+  {id:'a6', ic:'*', lb:'Mitad del Camino', fn:function(s){return s.done>=5}},
+  {id:'a7', ic:'X', lb:'Full Stack Attacker', fn:function(s){return s.done>=9}},
+  {id:'a8', ic:'#', lb:'800 Puntos Acumulados', fn:function(s){return s.score>=800}},
+  {id:'a9', ic:'?', lb:'3 Respuestas Correctas', fn:function(s){return s.cor>=3}}
+];
+
+var RANKS = [[0,'Analista Junior'],[300,'Pentester Jr'],[600,'Red Teamer'],[900,'Threat Hunter'],[1200,'Elite Operator']];
+
+var S = {
+  score:0, done:0, cor:0, threat:3,
+  done_set:new Set(), ld:new Set(), adefs:new Set(), achs:new Set(),
+  pts:{}, cur:null, running:false, qanswered:false
+};
+
+for(var _i=0; _i<ATK.length; _i++) { S.pts[ATK[_i].id] = 0; }
+
+// CANVAS
+var cv = document.getElementById('pk');
+var cx = cv.getContext('2d');
+var pkts = [];
+var spawnIv = null;
+
+function resizeCV() {
+  var r = cv.parentElement.getBoundingClientRect();
+  cv.width = r.width;
+  cv.height = r.height - 22;
+}
+resizeCV();
+window.onresize = resizeCV;
+
+var NDS = {
+  atk:{x:.08, y:.5, lb:'ATACANTE', col:'#e03040', sh:'d'},
+  cli:{x:.35, y:.25, lb:'CLIENTE', col:'#3498db', sh:'c'},
+  srv:{x:.65, y:.5, lb:'SERVIDOR', col:'#00d4ff', sh:'r'},
+  gw:{x:.5, y:.78, lb:'GATEWAY', col:'#2ecc71', sh:'c'},
+  net:{x:.88, y:.5, lb:'INTERNET', col:'#7a9bbf', sh:'r'}
+};
+var EDGES = [['atk','gw'],['cli','gw'],['gw','srv'],['srv','net']];
+
+function drawCV() {
+  var w = cv.width, h = cv.height;
+  cx.clearRect(0,0,w,h);
+
+  cx.strokeStyle = 'rgba(28,48,80,.35)';
+  cx.lineWidth = .5;
+  for(var xg=0; xg<w; xg+=40) { cx.beginPath(); cx.moveTo(xg,0); cx.lineTo(xg,h); cx.stroke(); }
+  for(var yg=0; yg<h; yg+=40) { cx.beginPath(); cx.moveTo(0,yg); cx.lineTo(w,yg); cx.stroke(); }
+
+  for(var e=0; e<EDGES.length; e++) {
+    var n1=NDS[EDGES[e][0]], n2=NDS[EDGES[e][1]];
+    cx.beginPath(); cx.setLineDash([4,8]);
+    cx.strokeStyle='rgba(36,64,96,.7)'; cx.lineWidth=1;
+    cx.moveTo(n1.x*w, n1.y*h); cx.lineTo(n2.x*w, n2.y*h);
+    cx.stroke(); cx.setLineDash([]);
+  }
+
+  if(S.cur) {
+    cx.beginPath(); cx.setLineDash([3,6]);
+    cx.strokeStyle='rgba(224,48,64,.55)'; cx.lineWidth=1.5;
+    cx.moveTo(NDS.atk.x*w, NDS.atk.y*h); cx.lineTo(NDS.gw.x*w, NDS.gw.y*h);
+    cx.stroke(); cx.setLineDash([]);
+  }
+
+  var alive = [];
+  for(var p=0; p<pkts.length; p++) {
+    var pk = pkts[p];
+    pk.t += pk.spd;
+    if(pk.t >= 1) continue;
+    var px = pk.x0 + (pk.x1-pk.x0)*pk.t;
+    var py = pk.y0 + (pk.y1-pk.y0)*pk.t;
+    cx.save(); cx.shadowColor=pk.col; cx.shadowBlur=10;
+    cx.fillStyle=pk.col; cx.fillRect(px*w-4, py*h-3, 8, 6);
+    cx.restore();
+    alive.push(pk);
+  }
+  pkts = alive;
+
+  var nkeys = ['atk','cli','srv','gw','net'];
+  for(var k=0; k<nkeys.length; k++) {
+    var nk = nkeys[k];
+    var n = NDS[nk];
+    var nx = n.x*w, ny = n.y*h, r = 15;
+    cx.save();
+    cx.shadowColor = n.col;
+    cx.shadowBlur = (nk==='atk' && S.cur) ? 18 : 6;
+    cx.strokeStyle = n.col;
+    cx.lineWidth = (nk==='atk' && S.cur) ? 2 : 1.5;
+    cx.fillStyle = 'rgba(7,9,13,.95)';
+    cx.beginPath();
+    if(n.sh==='d') { cx.moveTo(nx,ny-r); cx.lineTo(nx+r,ny); cx.lineTo(nx,ny+r); cx.lineTo(nx-r,ny); cx.closePath(); }
+    else if(n.sh==='r') { cx.rect(nx-r+2, ny-r+4, 2*(r-2), 2*(r-4)); }
+    else { cx.arc(nx,ny,r,0,Math.PI*2); }
+    cx.fill(); cx.stroke(); cx.restore();
+    cx.fillStyle = n.col;
+    cx.font = 'bold 7px monospace';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    var lbl = nk==='atk'?'ATK':nk==='cli'?'CLI':nk==='srv'?'SRV':nk==='gw'?'GW':'NET';
+    cx.fillText(lbl, nx, ny);
+    cx.fillStyle = 'rgba(61,90,122,.8)';
+    cx.font = '6px monospace';
+    cx.fillText(n.lb, nx, ny+r+10);
+  }
+  requestAnimationFrame(drawCV);
+}
+drawCV();
+
+function startSpawn(col) {
+  if(spawnIv) clearInterval(spawnIv);
+  spawnIv = setInterval(function() {
+    if(!S.running) return;
+    pkts.push({x0:NDS.atk.x, y0:NDS.atk.y, x1:NDS.gw.x, y1:NDS.gw.y, t:0, spd:.022+Math.random()*.01, col:col});
+    if(Math.random()>.4) pkts.push({x0:NDS.gw.x, y0:NDS.gw.y, x1:NDS.srv.x, y1:NDS.srv.y, t:0, spd:.018+Math.random()*.012, col:'#7a9bbf'});
+    if(Math.random()>.6) pkts.push({x0:NDS.cli.x, y0:NDS.cli.y, x1:NDS.gw.x, y1:NDS.gw.y, t:0, spd:.025, col:'#3498db'});
+  }, 160);
+}
+
+function getA(id) {
+  for(var i=0; i<ATK.length; i++) { if(ATK[i].id===id) return ATK[i]; }
+  return null;
+}
+
+function buildMenu() {
+  var c = document.getElementById('MC'); c.innerHTML = '';
+  var byL = {};
+  for(var i=0; i<ATK.length; i++) {
+    var a = ATK[i];
+    if(!byL[a.layer]) byL[a.layer] = [];
+    byL[a.layer].push(a);
+  }
+  var layerOrder = [5,4,3,2];
+  for(var li=0; li<layerOrder.length; li++) {
+    var ln = layerOrder[li];
+    if(!byL[ln]) continue;
+    var lname = '';
+    for(var lj=0; lj<LAYERS.length; lj++) { if(LAYERS[lj].n===ln) { lname=LAYERS[lj].name; break; } }
+    var g = document.createElement('div');
+    var lbl = document.createElement('div');
+    lbl.className = 'llbl';
+    lbl.textContent = 'L' + ln + ' - ' + lname;
+    g.appendChild(lbl);
+    for(var ai=0; ai<byL[ln].length; ai++) {
+      var atk = byL[ln][ai];
+      var d = document.createElement('div');
+      d.className = 'ai' + (S.done_set.has(atk.id)?' done':'') + (S.cur===atk.id?' sel':'');
+      d.style.setProperty('--ac', atk.color);
+      var dot = document.createElement('div'); dot.className='adot';
+      var nm = document.createElement('div'); nm.className='an'; nm.textContent=atk.name;
+      var pts = document.createElement('div'); pts.className='ap';
+      pts.innerHTML = S.done_set.has(atk.id) ? ('&#10003; '+S.pts[atk.id]) : ('+'+atk.pts);
+      pts.innerHTML += 'p';
+      d.appendChild(dot); d.appendChild(nm); d.appendChild(pts);
+      (function(aid){ d.onclick = function(){ selAtk(aid); }; })(atk.id);
+      g.appendChild(d);
+    }
+    c.appendChild(g);
+  }
+}
+
+function buildStack() {
+  var el = document.getElementById('ST'); el.innerHTML = '';
+  var curA = S.cur ? getA(S.cur) : null;
+  for(var i=0; i<LAYERS.length; i++) {
+    var l = LAYERS[i];
+    var tgt = curA && curA.layer===l.n && S.running;
+    var d = document.createElement('div');
+    d.className = 'sl' + (tgt?' tgt':'');
+    d.id = 'sl' + l.n;
+    var dn = document.createElement('div'); dn.className='sln'; dn.textContent=l.n;
+    var dnm = document.createElement('div'); dnm.className='slname'; dnm.textContent=l.name;
+    var dp = document.createElement('div'); dp.className='slp'; dp.textContent=l.proto;
+    var dd = document.createElement('div'); dd.className='sldot';
+    d.appendChild(dn); d.appendChild(dnm); d.appendChild(dp); d.appendChild(dd);
+    el.appendChild(d);
+  }
+}
+
+function buildScoreTable() {
+  var rows = '';
+  for(var i=0; i<ATK.length; i++) {
+    var a = ATK[i];
+    var nm = a.name.length>16 ? a.name.slice(0,16)+'...' : a.name;
+    rows += '<tr><td class="scn" title="'+a.name+'">'+nm+'</td>';
+    rows += '<td class="scp'+(S.done_set.has(a.id)?' done':'')+'">'+( S.pts[a.id] || '&mdash;')+'</td></tr>';
+  }
+  document.getElementById('TB').innerHTML = rows;
+}
+
+function buildDefList() {
+  var html = '';
+  for(var i=0; i<DEFS_ALL.length; i++) {
+    var d = DEFS_ALL[i];
+    html += '<div class="di'+(S.adefs.has(d)?' on':'')+'"><div class="dled"></div>'+d+'</div>';
+  }
+  document.getElementById('DL').innerHTML = html;
+}
+
+function buildAchs() {
+  var html = '';
+  for(var i=0; i<ACHS.length; i++) {
+    var a = ACHS[i];
+    html += '<div class="ait'+(S.achs.has(a.id)?' on':'')+'"><span>['+a.ic+']</span> '+a.lb+'</div>';
+  }
+  document.getElementById('AL').innerHTML = html;
+}
+
+function updateHUD() {
+  document.getElementById('hS').textContent = S.score;
+  document.getElementById('hD').textContent = S.done + '/9';
+  var rank = RANKS[0];
+  for(var i=0; i<RANKS.length; i++) { if(S.score>=RANKS[i][0]) rank=RANKS[i]; }
+  document.getElementById('hR').textContent = rank[1];
+  var pct = Math.min(100, S.threat);
+  var gf = document.getElementById('GF');
+  var gl = document.getElementById('GL');
+  var gp = document.getElementById('GP');
+  gf.style.width = pct + '%';
+  if(pct < 33) { gf.style.background='#2ecc71'; gl.textContent='BAJO'; gl.style.color='#2ecc71'; document.getElementById('hT').textContent='BAJO'; }
+  else if(pct < 66) { gf.style.background='#ffb300'; gl.textContent='MEDIO'; gl.style.color='#ffb300'; document.getElementById('hT').textContent='MEDIO'; }
+  else { gf.style.background='#e03040'; gl.textContent='ALTO'; gl.style.color='#e03040'; document.getElementById('hT').textContent='ALTO'; }
+  gp.textContent = Math.round(pct) + '%';
+}
+
+function renderAll() { buildMenu(); buildStack(); buildScoreTable(); buildDefList(); buildAchs(); updateHUD(); }
+
+function selAtk(id) {
+  if(S.running) return;
+  S.cur = id;
+  var a = getA(id);
+  renderAll();
+  renderDetail(a);
+  var btn = document.getElementById('BG');
+  btn.disabled = S.done_set.has(id);
+  btn.innerHTML = S.done_set.has(id) ? '&#10003; COMPLETADO' : '&#9654; EJECUTAR';
+}
+
+function renderDetail(a) {
+  var done = S.done_set.has(a.id);
+  var stepsHtml = '';
+  for(var i=0; i<a.steps.length; i++) {
+    var s = a.steps[i];
+    stepsHtml += '<div class="step'+(done?' ok':'')+'" id="hb'+i+'">';
+    stepsHtml += '<span class="schk">&#10003;</span>';
+    stepsHtml += '<div class="sn">PASO '+s.n+'</div>';
+    stepsHtml += '<div class="st">'+s.t+'</div>';
+    stepsHtml += '<div class="sd">'+s.d+'</div></div>';
+  }
+  var html = '<div class="dhead">';
+  html += '<div><div class="dlayer">CAPA '+a.layer+' &mdash; '+a.ln+'</div>';
+  html += '<div class="dtitle" style="color:'+a.color+'">'+a.name+'</div></div>';
+  html += '<span class="dsev" style="background:'+a.color+'22;border:1px solid '+a.color+'55;color:'+a.color+'">'+a.sev+'</span>';
+  html += '</div>';
+  html += '<div class="ddesc">'+a.desc+'</div>';
+  html += '<div class="steps" id="STS">'+stepsHtml+'</div>';
+  html += '<div class="twrap">';
+  html += '<div class="tbar">';
+  html += '<div class="tdot" style="background:#e03040"></div>';
+  html += '<div class="tdot" style="background:#ffb300;margin-left:4px"></div>';
+  html += '<div class="tdot" style="background:#2ecc71;margin-left:4px"></div>';
+  html += '<span class="ttl">// root@attackvm ~ $</span></div>';
+  html += '<div class="tbody" id="TB2">';
+  html += '<span class="tl d">// Presiona EJECUTAR para iniciar la simulacion...</span><br>';
+  html += '<span class="tcur">_</span></div></div>';
+  document.getElementById('DET').innerHTML = html;
+  document.getElementById('PF').style.width = '0%';
+}
+
+function launch() {
+  if(!S.cur || S.running || S.done_set.has(S.cur)) return;
+  var a = getA(S.cur);
+  S.running = true;
+  document.getElementById('BG').disabled = true;
+  document.getElementById('BG').innerHTML = '&#8635; SIMULANDO...';
+  buildStack();
+  setTimeout(function() {
+    var el = document.getElementById('sl' + a.layer);
+    if(el) el.classList.add('tgt');
+  }, 100);
+  startSpawn(a.color);
+  var tb = document.getElementById('TB2');
+  tb.innerHTML = '';
+  var li = 0;
+  var tv = setInterval(function() {
+    if(li >= a.term.length) { clearInterval(tv); return; }
+    var ln = a.term[li++];
+    var sp = document.createElement('span');
+    sp.className = 'tl ' + (ln.c || 'ok');
+    sp.textContent = ln.l;
+    tb.appendChild(sp); tb.appendChild(document.createElement('br'));
+    tb.scrollTop = tb.scrollHeight;
+  }, 520);
+  var total = a.steps.length, step = 0;
+  function ns() {
+    if(step >= total) { finish(a); return; }
+    var el = document.getElementById('hb' + step);
+    if(el) el.classList.add('act');
+    document.getElementById('PF').style.width = ((step+1)/total*100) + '%';
+    setTimeout(function() {
+      var el2 = document.getElementById('hb' + step);
+      if(el2) { el2.classList.remove('act'); el2.classList.add('ok'); }
+      step++; ns();
+    }, 900);
+  }
+  ns();
+}
+
+function finish(a) {
+  if(spawnIv) clearInterval(spawnIv);
+  S.running = false;
+  S.done_set.add(a.id); S.done++;
+  S.pts[a.id] = a.pts; S.score += a.pts;
+  S.threat = Math.min(100, S.threat + 10 + Math.random()*8);
+  S.ld.add(a.layer);
+  for(var i=0; i<a.defs.length; i++) {
+    var d = a.defs[i];
+    for(var j=0; j<DEFS_ALL.length; j++) { if(DEFS_ALL[j]===d) { S.adefs.add(d); break; } }
+  }
+  renderAll();
+  setTimeout(function() { showQuiz(a); }, 700);
+}
+
+function resetSim() {
+  if(spawnIv) clearInterval(spawnIv);
+  S.running = false; pkts = [];
+  if(S.cur) {
+    var a = getA(S.cur);
+    renderDetail(a);
+    var btn = document.getElementById('BG');
+    btn.disabled = S.done_set.has(a.id);
+    btn.innerHTML = S.done_set.has(a.id) ? '&#10003; COMPLETADO' : '&#9654; EJECUTAR';
+    buildStack();
+  }
+}
+
+var _qa = null;
+function showQuiz(a) {
+  _qa = a.quiz; S.qanswered = false;
+  document.getElementById('QT').textContent = a.quiz.q;
+  document.getElementById('QFB').textContent = '';
+  document.getElementById('QFB').className = 'qfb';
+  document.getElementById('QN').style.display = 'none';
+  var html = '';
+  for(var i=0; i<a.quiz.opts.length; i++) {
+    html += '<button class="qopt" onclick="answerQ('+i+')">'+a.quiz.opts[i]+'</button>';
+  }
+  document.getElementById('QOP').innerHTML = html;
+  document.getElementById('QO').classList.add('open');
+}
+
+function answerQ(idx) {
+  if(S.qanswered) return; S.qanswered = true;
+  var opts = document.querySelectorAll('.qopt');
+  for(var i=0; i<opts.length; i++) {
+    opts[i].disabled = true;
+    if(i === _qa.cor) opts[i].classList.add('cor');
+    else if(i === idx) opts[i].classList.add('wrg');
+  }
+  var fb = document.getElementById('QFB');
+  if(idx === _qa.cor) {
+    S.cor++; S.score += 50;
+    fb.textContent = 'Correcto! +50 puntos bonus. ' + _qa.fb;
+    fb.className = 'qfb ok';
+  } else {
+    fb.textContent = 'Incorrecto. ' + _qa.fb;
+    fb.className = 'qfb bad';
+  }
+  document.getElementById('QN').style.display = 'inline-block';
+  checkAchs(); updateHUD(); buildScoreTable();
+}
+
+function closeQ() { document.getElementById('QO').classList.remove('open'); checkAchs(); }
+
+function openDef() {
+  if(!S.cur) return;
+  var a = getA(S.cur);
+  var html = '<div style="color:#00d4ff;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:.8rem">Defensas contra: ' + a.name + '</div>';
+  for(var i=0; i<a.defs.length; i++) {
+    html += '<div style="padding:.38rem 0;border-bottom:1px solid #1c3050;color:#7a9bbf">&#9658; ' + a.defs[i] + '</div>';
+  }
+  document.getElementById('DB').innerHTML = html;
+  document.getElementById('DO').classList.add('open');
+}
+function closeD() { document.getElementById('DO').classList.remove('open'); }
+
+function checkAchs() {
+  for(var i=0; i<ACHS.length; i++) {
+    var a = ACHS[i];
+    if(!S.achs.has(a.id) && a.fn(S)) {
+      S.achs.add(a.id); showToast('[' + a.ic + '] ' + a.lb);
+    }
+  }
+  buildAchs();
+}
+
+function showToast(msg) {
+  var t = document.getElementById('TST');
+  document.getElementById('TTX').textContent = msg;
+  t.style.transform = 'translateY(0)';
+  t.style.transition = 'transform .4s';
+  setTimeout(function() { t.style.transform = 'translateY(130%)'; }, 3200);
+}
+
+renderAll();
+</script>
+</body>
+</html>
